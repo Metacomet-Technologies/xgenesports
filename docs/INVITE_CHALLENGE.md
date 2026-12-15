@@ -54,33 +54,34 @@ Members should use `/challenge` (or Discord's own *Invite People* button) instea
 ### 2. Create the database
 
 Done: the `xgen-invite-challenge` D1 database exists in the Metacomet Technologies
-Cloudflare account, and its id is in `wrangler.toml`. The Cloudflare API token used by
-GitHub Actions (`CLOUDFLARE_API_TOKEN`) also needs **D1: Edit** permission, because the
-deploy now applies database migrations first.
+Cloudflare account, its id is in `wrangler.toml`, and `migrations/0001` is already
+applied. The deploy doesn't touch the database, so the GitHub Actions token needs no
+new permissions. If a later change adds a migration, apply it before merging:
+
+```sh
+npx wrangler d1 migrations apply xgen-invite-challenge --remote
+```
 
 ### 3. Fill in the settings and secrets
 
-Put the IDs from step 1 under `[vars]` in `wrangler.toml`. Then set the two secrets
-(they are never stored in the repo):
+Put the IDs from step 1 under `[vars]` in `wrangler.toml`. Then add the bot token as a
+secret, either in the Cloudflare dashboard (Workers & Pages → xgenesports → Settings →
+Variables and Secrets → Add → type *Secret*, name `DISCORD_BOT_TOKEN`) or with:
 
 ```sh
-npx wrangler secret put DISCORD_BOT_TOKEN   # the bot token from step 1
-npx wrangler secret put ADMIN_TOKEN         # any long random string, for staff tools
+npx wrangler secret put DISCORD_BOT_TOKEN
 ```
+
+`ADMIN_TOKEN` (any long random string) is only needed for the staff tools below, and
+can be added the same way later. Secrets are never stored in the repo.
 
 ### 4. Deploy and connect
 
-1. Merge the pull request. GitHub Actions runs the tests, applies the database
-   migration and deploys.
+1. Merge the pull request. GitHub Actions runs the tests and deploys. The bot registers the `/challenge` command by itself
+   within a minute.
 2. In the Discord developer portal, **General Information → Interactions Endpoint
    URL**: enter `https://xgenesports.com/api/discord/interactions` and save.
    Discord checks the URL right away, so this only works after the deploy.
-3. Register the `/challenge` command:
-
-   ```sh
-   curl -X POST https://xgenesports.com/api/admin/register-commands \
-     -H "Authorization: Bearer $ADMIN_TOKEN"
-   ```
 
 Tracking starts on the first sync after the bot can see the server. Everyone already
 in the server at that moment is treated as an existing member.
@@ -104,6 +105,7 @@ All need `-H "Authorization: Bearer $ADMIN_TOKEN"`.
 | Remove a fake invite | `POST /api/admin/joins/<id>` with `{"action":"void","reason":"alt account"}` |
 | Preview Monday's post | `GET /api/admin/announcement-preview` (`?week=current` for this week) |
 | Run a sync now | `POST /api/admin/sync` |
+| Register `/challenge` again by hand | `POST /api/admin/register-commands` |
 
 A voided invite stays voided. Last week's result is locked at noon Eastern on Monday,
 so void suspicious invites before then.

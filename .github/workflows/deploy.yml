@@ -32,6 +32,6 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: |
-            d1 migrations apply xgen-invite-challenge --remote
-            deploy
+          # Database migrations are applied by hand (see docs/INVITE_CHALLENGE.md),
+          # so this token doesn't need D1 permissions.
+          command: deploy

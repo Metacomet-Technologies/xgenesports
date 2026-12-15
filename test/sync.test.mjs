@@ -46,7 +46,7 @@ const member = (id, extra = {}) => ({
 });
 
 function fakeDiscord() {
-  const state = { members: [], invites: [], sent: [] };
+  const state = { members: [], invites: [], sent: [], commandPuts: 0 };
   globalThis.fetch = async (url, opts = {}) => {
     const u = new URL(url);
     const ok = (data) => new Response(JSON.stringify(data), { status: 200 });
@@ -55,6 +55,10 @@ function fakeDiscord() {
       return ok(state.members.filter((m) => BigInt(m.user.id) > BigInt(after)));
     }
     if (u.pathname.endsWith('/invites') && (opts.method || 'GET') === 'GET') return ok(state.invites);
+    if (u.pathname.endsWith('/commands') && opts.method === 'PUT') {
+      state.commandPuts++;
+      return ok(JSON.parse(opts.body));
+    }
     if (u.pathname.endsWith('/messages') && opts.method === 'POST') {
       state.sent.push(JSON.parse(opts.body));
       return ok({ id: '1' });
@@ -73,6 +77,7 @@ test('tracks a join through the hold, ranks it, and posts the weekly result once
     DB,
     GUILD_ID: 'g',
     DISCORD_BOT_TOKEN: 't',
+    DISCORD_APPLICATION_ID: 'app',
     ANNOUNCE_CHANNEL_ID: 'c',
     EXCLUDED_INVITE_CODES: 'site',
   };
@@ -88,6 +93,7 @@ test('tracks a join through the hold, ranks it, and posts the weekly result once
   // Monday Dec 14 2026, 10:00 Eastern
   const t0 = new Date('2026-12-14T15:00:00Z');
   assert.equal((await sync(env, t0)).baseline, true);
+  assert.equal(discord.commandPuts, 1, 'registers /challenge on the first run');
 
   // Someone already in the server never counts, even if they leave and come back.
   discord.members = [member(inviter)];
@@ -146,6 +152,8 @@ test('tracks a join through the hold, ranks it, and posts the weekly result once
   assert.deepEqual(discord.sent[1].allowed_mentions, { parse: [], users: [inviter] });
   await sync(env, new Date('2026-12-28T17:06:00Z'));
   assert.equal(discord.sent.length, 2);
+
+  assert.equal(discord.commandPuts, 1, 'registers /challenge only once');
 
   const after = await leaderboard(env, new Date('2026-12-28T17:06:00Z'));
   assert.equal(after.lastWeek.standings[0].count, 1);

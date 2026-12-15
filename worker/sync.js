@@ -2,6 +2,7 @@
 // records new joins, moves invites through the 7-day hold, and closes out weeks.
 
 import { DiscordApi } from './discord.js';
+import { COMMANDS } from './interactions.js';
 import {
   readConfig,
   isConfigured,
@@ -64,6 +65,20 @@ export async function sync(env, now = new Date()) {
   const db = env.DB;
   const api = new DiscordApi(cfg.botToken);
   const nowIso = now.toISOString();
+
+  // Register (or update) the /challenge command on its own, so nobody has to.
+  if (cfg.applicationId) {
+    const key = JSON.stringify([cfg.applicationId, cfg.guildId, COMMANDS]);
+    if ((await getMeta(db, 'commands_key')) !== key) {
+      try {
+        if (await api.registerGuildCommands(cfg.applicationId, cfg.guildId, COMMANDS)) {
+          await setMeta(db, 'commands_key', key).run();
+        }
+      } catch (err) {
+        console.error('Could not register the /challenge command', err);
+      }
+    }
+  }
 
   const [members, invites] = await Promise.all([api.listMembers(cfg.guildId), api.listInvites(cfg.guildId)]);
   if (!members || !invites) throw new Error('Could not read members or invites; check the bot permissions');
