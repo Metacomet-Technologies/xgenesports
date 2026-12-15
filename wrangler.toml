@@ -20,10 +20,10 @@ migrations_dir = "migrations"
 # Invite challenge settings. Secrets (DISCORD_BOT_TOKEN, ADMIN_TOKEN) are set with
 # `wrangler secret put`, never here. See docs/INVITE_CHALLENGE.md.
 [vars]
-GUILD_ID = ""
+GUILD_ID = "946360555797626890"
 DISCORD_APPLICATION_ID = "1582236665647337624"
 DISCORD_PUBLIC_KEY = "e2031bd8c48135fd462db072f5c9cd61f3319dd2eb651d287b9848fb7578f431"
-INVITE_CHANNEL_ID = ""
+INVITE_CHANNEL_ID = "946423423230418994"
 ANNOUNCE_CHANNEL_ID = ""
 VERIFIED_ROLE_ID = ""
 # The website's public Join button link shouldn't earn anyone a prize.
