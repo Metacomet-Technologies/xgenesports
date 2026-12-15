@@ -53,11 +53,8 @@ Members should use `/challenge` (or Discord's own *Invite People* button) instea
 
 ### 2. Create the database
 
-```sh
-npx wrangler d1 create xgen-invite-challenge
-```
-
-Put the `database_id` it prints into `wrangler.toml`. The Cloudflare API token used by
+Done: the `xgen-invite-challenge` D1 database exists in the Metacomet Technologies
+Cloudflare account, and its id is in `wrangler.toml`. The Cloudflare API token used by
 GitHub Actions (`CLOUDFLARE_API_TOKEN`) also needs **D1: Edit** permission, because the
 deploy now applies database migrations first.
 

@@ -14,7 +14,7 @@ crons = ["* * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "xgen-invite-challenge"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "d5afb40a-1371-4989-8736-0c1324c988de"
 migrations_dir = "migrations"
 
 # Invite challenge settings. Secrets (DISCORD_BOT_TOKEN, ADMIN_TOKEN) are set with
