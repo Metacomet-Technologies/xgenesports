@@ -1,0 +1,21 @@
+name: Tests
+
+# Cloudflare Workers Builds deploys the site on every push to main
+# (Worker settings -> Builds, connected to this repo), so this workflow only runs tests.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test

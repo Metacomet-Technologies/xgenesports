@@ -78,7 +78,7 @@ can be added the same way later. Secrets are never stored in the repo.
 
 ### 4. Deploy and connect
 
-1. Merge the pull request. GitHub Actions runs the tests and deploys. The bot registers the `/challenge` command by itself
+1. Merge the pull request. GitHub Actions runs the tests, and Cloudflare Workers Builds deploys main. The bot registers the `/challenge` command by itself
    within a minute.
 2. In the Discord developer portal, **General Information → Interactions Endpoint
    URL**: enter `https://xgenesports.com/api/discord/interactions` and save.
