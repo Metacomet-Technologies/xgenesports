@@ -4,3 +4,10 @@
 wrangler.toml
 *.md
 pages-body.json
+worker
+migrations
+test
+docs
+package.json
+node_modules
+.wrangler

@@ -1,6 +1,37 @@
 name = "xgenesports"
 compatibility_date = "2026-08-19"
+main = "worker/index.js"
 
 [assets]
 directory = "."
+binding = "ASSETS"
 not_found_handling = "404-page"
+
+# Invite challenge: sync with Discord every minute.
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xgen-invite-challenge"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Invite challenge settings. Secrets (DISCORD_BOT_TOKEN, ADMIN_TOKEN) are set with
+# `wrangler secret put`, never here. See docs/INVITE_CHALLENGE.md.
+[vars]
+GUILD_ID = ""
+DISCORD_APPLICATION_ID = ""
+DISCORD_PUBLIC_KEY = ""
+INVITE_CHANNEL_ID = ""
+ANNOUNCE_CHANNEL_ID = ""
+VERIFIED_ROLE_ID = ""
+# The website's public Join button link shouldn't earn anyone a prize.
+EXCLUDED_INVITE_CODES = "rK3yhUPV92"
+EXCLUDED_INVITER_IDS = ""
+HOLD_DAYS = "7"
+MIN_ACCOUNT_AGE_DAYS = "14"
+ANNOUNCE_HOUR = "12"
+TIME_ZONE = "America/New_York"
+PRIZE_TEXT = "$10 gift card"
+SITE_URL = "https://xgenesports.com"
