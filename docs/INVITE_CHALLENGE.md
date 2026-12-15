@@ -64,8 +64,9 @@ npx wrangler d1 migrations apply xgen-invite-challenge --remote
 
 ### 3. Fill in the settings and secrets
 
-Put the IDs from step 1 under `[vars]` in `wrangler.toml`. Then add the bot token as a
-secret, either in the Cloudflare dashboard (Workers & Pages → xgenesports → Settings →
+Put the IDs from step 1 under `[vars]` in `wrangler.toml`. Once the Worker code is
+deployed (step 4), add the bot token as a secret. The dashboard won't take secrets while
+the site is static files only. Add it either in the Cloudflare dashboard (Workers & Pages → xgenesports → Settings →
 Variables and Secrets → Add → type *Secret*, name `DISCORD_BOT_TOKEN`) or with:
 
 ```sh
