@@ -31,6 +31,7 @@ export function readConfig(env = {}) {
     announceHour: int(env.ANNOUNCE_HOUR, 12),
     clipsChannelId: env.CLIPS_CHANNEL_ID || '',
     foundingRoleId: env.FOUNDING_ROLE_ID || '',
+    requestsChannelId: env.ROLE_REQUESTS_CHANNEL_ID || '',
     neatQueueSecret: env.NEATQUEUE_SECRET || '',
     timeZone: env.TIME_ZONE || 'America/New_York',
     prizeText: env.PRIZE_TEXT || '$10 gift card',

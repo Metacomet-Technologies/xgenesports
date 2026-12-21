@@ -29,7 +29,39 @@ Dec 14, 2026 count. For older invites, staff can give the role by hand.
 It needs `FOUNDING_ROLE_ID` in `wrangler.toml`, **Manage Roles** on the bot's role, and the
 bot's role placed above Founding Member.
 
+## Reward roles
+
+Given automatically within a minute of reaching the total. The bot never takes them away.
+
+| Points earned | Role |
+| --- | --- |
+| 1,000 | Regular |
+| 2,500 | Veteran (name color) |
+| 5,000 | All-Star (listed separately) |
+| 10,000 | Legend (listed separately, with its own chat) |
+
+"Elite" isn't used because NeatQueue already has a rank with that name.
+
+The bot creates these roles and the shop's color roles itself, a few per minute, and puts them
+right below its own role. None of them carry permissions. Their IDs are in the `meta` table under
+`reward_roles`. If staff delete one, the bot won't make it again.
+
+## Points shop
+
+What a member can spend is everything they earned minus what they've bought (`shop_purchases`).
+Spending never changes their earned total, so it can't lower their role or leaderboard place.
+
+| Item | Price | How it works |
+| --- | --- | --- |
+| Name color | 1,000 once | `/name-color`. Switching or turning it off is free |
+| Custom role | 5,000 | `/custom-role`. The points are set aside and the request goes to `ROLE_REQUESTS_CHANNEL_ID`. Someone with Manage Server presses **Approve** or **Decline**; declining gives the points back |
+
+To remove a custom role someone misuses, delete the role in Discord. The bot won't bring it back.
+Prices are in `worker/shop.js`; reward totals and colors are in `worker/rewards.js`.
+
 ## Commands
+
+- `/shop`, `/name-color`, `/custom-role`: see above. Replies are private.
 
 - `/points [member]`: total, where it came from, and how to earn more
 - `/points-leaderboard`: top 10

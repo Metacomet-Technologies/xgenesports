@@ -2,6 +2,8 @@
 
 import { FOUNDING_INVITES, foundingProgress } from './founders.js';
 import { POINTS, award, pointStandings, tournamentEvents } from './points.js';
+import { rewardRoleIds } from './rewards.js';
+import { balance, nextReward } from './shop.js';
 
 const USER = 6;
 const STRING = 3;
@@ -57,7 +59,7 @@ export const POINT_COMMANDS = [
 ];
 
 const STAFF_COMMANDS = new Set(['give-points', 'tournament-points']);
-const isStaff = (i) => (BigInt(i.member?.permissions || '0') & (MANAGE_SERVER | ADMINISTRATOR)) !== 0n;
+export const isStaff = (i) => (BigInt(i.member?.permissions || '0') & (MANAGE_SERVER | ADMINISTRATOR)) !== 0n;
 
 /** Leaderboards and staff awards are posted for everyone; a member's own points are private. */
 export function isPublicReply(interaction) {
@@ -113,6 +115,10 @@ export async function handlePointCommand(env, cfg, interaction, now = new Date()
     const who = userId === callerId ? 'You have' : `<@${userId}> has`;
     const lines = [`${who} **${n(total)} points**${place ? ` (#${place} in the server)` : ''}.`];
     for (const r of rows) lines.push(`• ${LABELS[r.kind] || r.kind}: ${n(r.total)}`);
+    const { left } = await balance(db, userId);
+    if (left !== total) lines.push(`🛒 Left to spend: **${n(left)}**`);
+    const next = nextReward(total, await rewardRoleIds(db));
+    if (next) lines.push('', next);
     const founding = cfg.foundingRoleId ? await foundingProgress(db, userId) : null;
     if (founding) {
       const done = founding.invites >= FOUNDING_INVITES;
@@ -123,7 +129,7 @@ export async function handlePointCommand(env, cfg, interaction, now = new Date()
           : `⭐ <@&${cfg.foundingRoleId}>: ${founding.invites} of ${FOUNDING_INVITES} invites. An invite counts once they've stayed ${cfg.holdDays} days.`
       );
     }
-    return [...lines, '', howToEarn(cfg)].join('\n');
+    return [...lines, '', howToEarn(cfg), '', 'Type **/shop** to spend them.'].join('\n');
   }
 
   if (name === 'points-leaderboard') {
