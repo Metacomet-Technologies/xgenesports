@@ -53,6 +53,11 @@ export class DiscordApi {
     return this.request('GET', `/guilds/${guildId}/invites`);
   }
 
+  /** Needs Manage Roles, and the bot's own role above the one it gives. */
+  addRole(guildId, userId, roleId, reason) {
+    return this.request('PUT', `/guilds/${guildId}/members/${userId}/roles/${roleId}`, undefined, { reason });
+  }
+
   listRoles(guildId) {
     return this.request('GET', `/guilds/${guildId}/roles`);
   }

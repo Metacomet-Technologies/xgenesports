@@ -1,5 +1,6 @@
 // Slash commands for server points.
 
+import { FOUNDING_INVITES, foundingProgress } from './founders.js';
 import { POINTS, award, pointStandings, tournamentEvents } from './points.js';
 
 const USER = 6;
@@ -68,6 +69,7 @@ const LABELS = {
   join: 'Joining',
   rules: 'Accepting the rules',
   rank: 'Picking your rank',
+  early: 'Early member bonus',
   clip: 'Clips',
   match: 'Queue matches',
   win: 'Match wins',
@@ -111,6 +113,16 @@ export async function handlePointCommand(env, cfg, interaction, now = new Date()
     const who = userId === callerId ? 'You have' : `<@${userId}> has`;
     const lines = [`${who} **${n(total)} points**${place ? ` (#${place} in the server)` : ''}.`];
     for (const r of rows) lines.push(`• ${LABELS[r.kind] || r.kind}: ${n(r.total)}`);
+    const founding = cfg.foundingRoleId ? await foundingProgress(db, userId) : null;
+    if (founding) {
+      const done = founding.invites >= FOUNDING_INVITES;
+      lines.push(
+        '',
+        done
+          ? `⭐ <@&${cfg.foundingRoleId}>: earned!`
+          : `⭐ <@&${cfg.foundingRoleId}>: ${founding.invites} of ${FOUNDING_INVITES} invites. An invite counts once they've stayed ${cfg.holdDays} days.`
+      );
+    }
     return [...lines, '', howToEarn(cfg)].join('\n');
   }
 

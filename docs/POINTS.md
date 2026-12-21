@@ -9,6 +9,7 @@ NeatQueue also keeps its own points; those are not used here.
 | Join the server | 100 | Once | Member list |
 | Accept the rules | 50 | Once | Discord's rules screening |
 | Pick a rank in #ranks | 50 | Once | Any role from Bronze to Supersonic Legend |
+| Here at launch (through Dec 21, 2026 Eastern) | 500 | Once | When the bot first saw them |
 | Post a clip | 25 | One a day (Eastern) | Video upload or clip link in `CLIPS_CHANNEL_ID` |
 | Play a queue match | 50, +25 for a win | None | NeatQueue webhook |
 | Invite someone who stays | 200 | None | The invite challenge; removed if staff void the invite |
@@ -17,6 +18,16 @@ NeatQueue also keeps its own points; those are not used here.
 
 Members already in the server get the join, rules and rank points on the first run.
 Clips count from the first run on. The values are in `worker/points.js`.
+
+## Founding Member role
+
+The bot gives this role to anyone who was in the server before 2027 (Eastern) and has 5
+invites that counted in the invite challenge. The invites have no deadline. `/points` shows
+progress. The bot never takes the role away, and only invites since tracking started on
+Dec 14, 2026 count. For older invites, staff can give the role by hand.
+
+It needs `FOUNDING_ROLE_ID` in `wrangler.toml`, **Manage Roles** on the bot's role, and the
+bot's role placed above Founding Member.
 
 ## Commands
 

@@ -32,6 +32,8 @@ const post = (id, author, when, extra = {}) => ({
   ...extra,
 });
 
+const earned = (DB, id) => total(DB, id) - total(DB, id, 'early');
+
 test('joining, accepting the rules and picking a rank each pay once', async () => {
   const discord = fakeDiscord();
   const DB = fakeD1();
@@ -40,22 +42,22 @@ test('joining, accepting the rules and picking a rank each pay once', async () =
   discord.members = [member(A, { roles: ['r1'] }), member(B, { pending: true, roles: ['r3'] })];
   await sync(env, at('2026-12-21T15:00:00Z')); // first run only records who is here
   await sync(env, at('2026-12-21T15:01:00Z'));
-  assert.equal(total(DB, A), 200);
-  assert.equal(total(DB, B), 100); // rules not accepted; Donator is not a rank
+  assert.equal(earned(DB, A), 200);
+  assert.equal(earned(DB, B), 100); // rules not accepted; Donator is not a rank
 
   discord.members[0].roles = ['r2']; // switching rank pays nothing more
   discord.members[1].pending = false;
   await sync(env, at('2026-12-21T15:02:00Z'));
   await sync(env, at('2026-12-21T15:03:00Z'));
-  assert.equal(total(DB, A), 200);
-  assert.equal(total(DB, B), 150);
+  assert.equal(earned(DB, A), 200);
+  assert.equal(earned(DB, B), 150);
 
   // Leaving and coming back pays nothing more.
   const [a] = discord.members.splice(0, 1);
   await sync(env, at('2026-12-21T15:04:00Z'));
   discord.members.push(a);
   await sync(env, at('2026-12-21T15:05:00Z'));
-  assert.equal(total(DB, A), 200);
+  assert.equal(earned(DB, A), 200);
 });
 
 test('clips pay once per Eastern day, ignore chat and old posts, and wait for message access', async () => {
@@ -214,4 +216,60 @@ test('command definitions fit Discord limits', () => {
     assert.match(c.name, /^[a-z0-9-]{1,32}$/);
     for (const x of [c, ...(c.options || [])]) assert.ok(x.description.length <= 100, x.name);
   }
+});
+
+test('everyone here at launch gets the early bonus once, later members do not', async () => {
+  const discord = fakeDiscord();
+  const DB = fakeD1();
+  const env = makeEnv(DB);
+  discord.members = [member(A)];
+  await sync(env, at('2026-12-21T15:00:00Z'));
+  await sync(env, at('2026-12-21T15:01:00Z'));
+  await sync(env, at('2026-12-21T15:02:00Z'));
+  assert.equal(total(DB, A, 'early'), 500);
+  discord.members.push(member(B));
+  await sync(env, at('2026-12-22T15:00:00Z'));
+  await sync(env, at('2026-12-22T15:01:00Z'));
+  assert.equal(total(DB, B, 'early'), 0);
+  assert.equal(total(DB, B, 'join'), 100);
+});
+
+test('Founding Member needs 5 counted invites and being here before 2027', async () => {
+  const discord = fakeDiscord();
+  const DB = fakeD1();
+  const env = { ...makeEnv(DB), FOUNDING_ROLE_ID: '777' };
+  const cfg = readConfig(env);
+  discord.members = [member(A)];
+  await sync(env, at('2026-12-21T15:00:00Z'));
+  discord.members.push(member(B));
+  await sync(env, at('2027-01-01T04:59:00Z')); // 11:59 PM Eastern on Dec 31
+  discord.members.push(member(C));
+  await sync(env, at('2027-01-01T05:00:00Z')); // midnight Eastern on Jan 1
+  const invite = (by, n, status = 'qualified') =>
+    DB.raw
+      .prepare("INSERT INTO invite_joins (invitee_id, inviter_id, joined_at, status, updated_at) VALUES (?, ?, 'x', ?, 'x')")
+      .run(`${by}-${n}`, by, status);
+  for (const by of [A, B, C]) for (let n = 1; n <= 4; n++) invite(by, n);
+  invite(A, 5, 'voided');
+  invite(C, 5);
+  await sync(env, at('2027-06-01T12:00:00Z'));
+  assert.deepEqual(discord.rolePuts, [], 'four counted invites is not enough, and C joined too late');
+
+  invite(B, 5);
+  await sync(env, at('2027-06-01T12:01:00Z'));
+  await sync(env, at('2027-06-01T12:02:00Z'));
+  assert.deepEqual(discord.rolePuts, [B], 'given once');
+
+  const ask = (user) =>
+    handlePointCommand(env, cfg, { id: '1', guild_id: GUILD, member: { user: { id: user } }, data: { name: 'points' } });
+  assert.match(await ask(A), /<@&777>: 4 of 5 invites/);
+  assert.match(await ask(B), /<@&777>: earned!/);
+  assert.doesNotMatch(await ask(C), /<@&777>/);
+
+  // Leaving takes the role off; it comes back when they do.
+  discord.members = discord.members.filter((m) => m.user.id !== B);
+  await sync(env, at('2027-06-01T12:03:00Z'));
+  discord.members.push(member(B));
+  await sync(env, at('2027-06-01T12:04:00Z'));
+  assert.deepEqual(discord.rolePuts, [B, B]);
 });
