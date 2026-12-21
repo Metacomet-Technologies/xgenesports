@@ -44,7 +44,20 @@ export function rolePositions(roles, botRole, topIds) {
   const top = topIds.filter((id) => ids.has(id));
   const order = [...top, ...below.map((r) => r.id).filter((id) => !top.includes(id))];
   if (order.every((id, i) => below[i].id === id)) return [];
-  return order.map((id, i) => ({ id, position: order.length - i }));
+
+  // The bot can only use positions below its own, and new roles all start out sharing position 1, so
+  // there can be more roles than positions. Roles that share one are listed oldest (lowest ID) first,
+  // so neighbors already in that order can share.
+  const share = order.length >= botRole.position;
+  const positions = [];
+  let position = 1;
+  for (let i = order.length - 1; i >= 0; i--) {
+    const next = order[i + 1];
+    if (next && !(share && BigInt(order[i]) < BigInt(next))) position++;
+    positions.unshift({ id: order[i], position });
+  }
+  if (position >= botRole.position) throw new Error('Not enough room below the bot to put its roles in order');
+  return positions;
 }
 
 /** Discord shows the color of a member's highest colored role, so what they paid for goes on top. */
@@ -83,6 +96,7 @@ async function setUpRoles(db, api, cfg) {
     } catch (err) {
       // Members can still get their roles; the order is tried again next minute.
       console.error('Could not put the reward roles in order', String(err));
+      await setMeta(db, 'reward_roles_error', String(err).slice(0, 300)).run();
     }
   }
   return ids;

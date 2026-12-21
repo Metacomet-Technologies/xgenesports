@@ -81,13 +81,14 @@ export function fakeDiscord() {
     }
     if (u.pathname.endsWith('/roles') && opts.method === 'POST') {
       if (state.failRoleCreate) return new Response('nope', { status: 500 });
-      // Like Discord: a new role starts at the bottom.
-      for (const r of state.roles) if (r.position > 0) r.position++;
+      // Like Discord: new roles start at the bottom and share position 1.
       const role = { ...JSON.parse(opts.body), id: String(++nextRole), position: 1 };
       state.roles.push(role);
       return ok(role);
     }
     if (u.pathname.endsWith('/roles') && opts.method === 'PATCH') {
+      const top = state.roles.find((r) => r.tags?.bot_id)?.position ?? Infinity;
+      if (JSON.parse(opts.body).some((p) => p.position >= top)) return new Response('Missing Permissions', { status: 403 });
       for (const p of JSON.parse(opts.body)) state.roles.find((r) => r.id === p.id).position = p.position;
       return ok(state.roles);
     }

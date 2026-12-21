@@ -5,7 +5,7 @@ import { sync } from '../worker/sync.js';
 import { handlePointCommand } from '../worker/point-commands.js';
 import { handleInteraction } from '../worker/interactions.js';
 import { SHOP_COMMANDS, balance, cleanRoleName, handleShopCommand, parseColor } from '../worker/shop.js';
-import { rewardRoleIds } from '../worker/rewards.js';
+import { rewardRoleIds, rolePositions } from '../worker/rewards.js';
 import { readConfig } from '../worker/challenge.js';
 
 const GUILD = '946360555797626890';
@@ -26,8 +26,8 @@ async function setup() {
     { id: '10', name: 'Elite', position: 1 },
     { id: '11', name: 'Gold', position: 2 },
     { id: '12', name: 'Founding Member', position: 3 },
-    { id: '13', name: 'XGeN', position: 4, tags: { bot_id: 'app' } },
-    { id: '14', name: 'Owner', position: 5 },
+    { id: '13', name: 'XGeN', position: 12, tags: { bot_id: 'app' } },
+    { id: '14', name: 'Owner', position: 13 },
   ];
   discord.members = [member(A), member(B)];
   let minute = 0;
@@ -47,7 +47,8 @@ async function setup() {
   return { discord, DB, env, cfg, tick, give, run, person, ids: await rewardRoleIds(DB) };
 }
 
-const order = (discord) => [...discord.roles].sort((a, b) => b.position - a.position).map((r) => r.name);
+const order = (discord) =>
+  [...discord.roles].sort((a, b) => b.position - a.position || Number(a.id) - Number(b.id)).map((r) => r.name);
 
 test('roles are made once, carry no permissions, and sit just below the bot', async () => {
   const { discord, tick } = await setup();
@@ -201,4 +202,17 @@ test('shop helpers and command limits', () => {
     assert.match(c.name, /^[a-z0-9-]{1,32}$/);
     for (const x of [c, ...(c.options || [])]) assert.ok(x.description.length <= 100, x.name);
   }
+});
+
+test('roles are put in order when there are more roles than positions below the bot', () => {
+  // The live server on launch day: 20 roles below the bot, then 12 new ones all sharing position 1.
+  const old = Array.from({ length: 20 }, (_, i) => ({ id: String(500 + ((i * 7) % 20)), position: 20 - i }));
+  const made = Array.from({ length: 12 }, (_, i) => ({ id: String(900 + i), position: 1 }));
+  const bot = { id: '700', position: 21 };
+  const top = [...made.slice(4).map((r) => r.id), old[0].id, '903', '902', '901', '900'];
+  const moved = rolePositions([...old, ...made, bot], bot, top);
+  assert.ok(moved.every((p) => p.position >= 1 && p.position < bot.position));
+  const sorted = [...moved].sort((a, b) => b.position - a.position || Number(a.id) - Number(b.id)).map((p) => p.id);
+  assert.deepEqual(sorted, [...top, ...old.slice(1).map((r) => r.id)]);
+  assert.deepEqual(rolePositions([...moved, bot], bot, top), [], 'nothing left to move');
 });
