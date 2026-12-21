@@ -53,6 +53,20 @@ export class DiscordApi {
     return this.request('GET', `/guilds/${guildId}/invites`);
   }
 
+  listRoles(guildId) {
+    return this.request('GET', `/guilds/${guildId}/roles`);
+  }
+
+  /** The next messages after an ID, or the latest one when there is no ID yet. */
+  listMessages(channelId, after) {
+    const query = after === null ? 'limit=1' : `limit=100&after=${after}`;
+    return this.request('GET', `/channels/${channelId}/messages?${query}`);
+  }
+
+  getApplication() {
+    return this.request('GET', '/applications/@me');
+  }
+
   getInvite(code) {
     return this.request('GET', `/invites/${encodeURIComponent(code)}`);
   }

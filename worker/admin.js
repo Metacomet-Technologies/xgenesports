@@ -9,7 +9,7 @@ import { sync } from './sync.js';
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data, null, 2), { status, headers: { 'Content-Type': 'application/json' } });
 
-function safeEqual(a, b) {
+export function safeEqual(a, b) {
   const x = new TextEncoder().encode(a);
   const y = new TextEncoder().encode(b);
   let diff = x.length ^ y.length;

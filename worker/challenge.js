@@ -29,6 +29,8 @@ export function readConfig(env = {}) {
     verifyGraceDays: int(env.VERIFY_GRACE_DAYS, 7),
     minAccountAgeDays: int(env.MIN_ACCOUNT_AGE_DAYS, 14),
     announceHour: int(env.ANNOUNCE_HOUR, 12),
+    clipsChannelId: env.CLIPS_CHANNEL_ID || '',
+    neatQueueSecret: env.NEATQUEUE_SECRET || '',
     timeZone: env.TIME_ZONE || 'America/New_York',
     prizeText: env.PRIZE_TEXT || '$10 gift card',
     siteUrl: (env.SITE_URL || 'https://xgenesports.com').replace(/\/+$/, ''),
@@ -67,6 +69,12 @@ function zonedParts(date, timeZone) {
 }
 
 const isoDate = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+/** The local calendar date (YYYY-MM-DD) in the given time zone. */
+export function localDateId(date, timeZone = 'America/New_York') {
+  const p = zonedParts(date, timeZone);
+  return isoDate(Date.UTC(p.year, p.month - 1, p.day));
+}
 
 /**
  * The challenge week a moment falls in: the Monday (local date, YYYY-MM-DD)

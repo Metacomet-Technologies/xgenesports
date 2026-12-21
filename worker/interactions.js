@@ -1,7 +1,8 @@
-// Discord slash command endpoint for the XGeN bot (/challenge).
+// Discord slash command endpoint for the XGeN bot.
 
 import { DiscordApi } from './discord.js';
 import { readConfig, rankWeek, weekId } from './challenge.js';
+import { POINT_COMMANDS, handlePointCommand, isPublicReply } from './point-commands.js';
 
 const hex = (s) => new Uint8Array((s.match(/.{1,2}/g) || []).map((b) => parseInt(b, 16)));
 
@@ -25,6 +26,7 @@ export const COMMANDS = [
     description: 'Get your personal invite link and see where you stand in the weekly invite challenge',
     type: 1,
   },
+  ...POINT_COMMANDS,
 ];
 
 const json = (data, status = 200) =>
@@ -47,6 +49,19 @@ export async function handleInteraction(request, env, ctx) {
       })
     );
     return json({ type: 5, data: { flags: 64 } });
+  }
+
+  const name = interaction.data?.name;
+  if (interaction.type === 2 && POINT_COMMANDS.some((c) => c.name === name)) {
+    ctx.waitUntil(
+      handlePointCommand(env, cfg, interaction)
+        .catch((err) => {
+          console.error(`${name} command failed`, err);
+          return 'Sorry, something went wrong. Please try again in a minute.';
+        })
+        .then((content) => editReply(cfg, interaction, content))
+    );
+    return json({ type: 5, data: isPublicReply(interaction) ? {} : { flags: 64 } });
   }
   return json({ type: 4, data: { content: 'Unknown command.', flags: 64 } });
 }
