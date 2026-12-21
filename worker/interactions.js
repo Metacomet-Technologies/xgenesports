@@ -2,7 +2,8 @@
 
 import { DiscordApi } from './discord.js';
 import { readConfig, rankWeek, weekId } from './challenge.js';
-import { POINT_COMMANDS, handlePointCommand, isPublicReply } from './point-commands.js';
+import { POINT_COMMANDS, handlePointCommand, isPublicReply, isStaff } from './point-commands.js';
+import { SHOP_COMMANDS, decideCustomRole, handleShopCommand, isShopButton } from './shop.js';
 
 const hex = (s) => new Uint8Array((s.match(/.{1,2}/g) || []).map((b) => parseInt(b, 16)));
 
@@ -27,6 +28,7 @@ export const COMMANDS = [
     type: 1,
   },
   ...POINT_COMMANDS,
+  ...SHOP_COMMANDS,
 ];
 
 const json = (data, status = 200) =>
@@ -51,10 +53,32 @@ export async function handleInteraction(request, env, ctx) {
     return json({ type: 5, data: { flags: 64 } });
   }
 
-  const name = interaction.data?.name;
-  if (interaction.type === 2 && POINT_COMMANDS.some((c) => c.name === name)) {
+  if (interaction.type === 3 && isShopButton(interaction)) {
+    if (interaction.guild_id !== cfg.guildId || !isStaff(interaction)) {
+      return json({ type: 4, data: { content: 'Only staff can do that.', flags: 64 } });
+    }
     ctx.waitUntil(
-      handlePointCommand(env, cfg, interaction)
+      decideCustomRole(env, cfg, interaction).then(
+        (content) => content && editReply(cfg, interaction, content, []),
+        // The request and its buttons stay as they were, so staff can press again.
+        (err) => {
+          console.error('custom role decision failed', err);
+          return privateFollowUp(cfg, interaction, "That didn't work. Please try the button again in a minute.");
+        }
+      )
+    );
+    return json({ type: 6 });
+  }
+
+  const name = interaction.data?.name;
+  const handler = POINT_COMMANDS.some((c) => c.name === name)
+    ? handlePointCommand
+    : SHOP_COMMANDS.some((c) => c.name === name)
+      ? handleShopCommand
+      : null;
+  if (interaction.type === 2 && handler) {
+    ctx.waitUntil(
+      handler(env, cfg, interaction)
         .catch((err) => {
           console.error(`${name} command failed`, err);
           return 'Sorry, something went wrong. Please try again in a minute.';
@@ -66,11 +90,19 @@ export async function handleInteraction(request, env, ctx) {
   return json({ type: 4, data: { content: 'Unknown command.', flags: 64 } });
 }
 
-async function editReply(cfg, interaction, content) {
+async function editReply(cfg, interaction, content, components = undefined) {
   await fetch(`https://discord.com/api/v10/webhooks/${cfg.applicationId}/${interaction.token}/messages/@original`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+    body: JSON.stringify({ content, components, allowed_mentions: { parse: [] } }),
+  });
+}
+
+async function privateFollowUp(cfg, interaction, content) {
+  await fetch(`https://discord.com/api/v10/webhooks/${cfg.applicationId}/${interaction.token}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content, flags: 64 }),
   });
 }
 

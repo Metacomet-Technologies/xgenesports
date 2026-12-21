@@ -4,6 +4,7 @@
 import { localDateId } from './challenge.js';
 import { grantFoundingRole } from './founders.js';
 import { getMeta, setMeta } from './meta.js';
+import { syncRewards } from './rewards.js';
 
 export const POINTS = {
   join: 100,
@@ -166,6 +167,7 @@ export async function syncPoints(db, api, cfg, members, now) {
   await part('founders', () => grantFoundingRole(db, api, cfg, members));
   await part('invites', () => syncInvitePoints(db, nowIso));
   await part('clips', () => awardClips(db, api, cfg, nowIso));
+  await part('rewards', () => syncRewards(db, api, cfg, members));
   return result;
 }
 

@@ -58,6 +58,19 @@ export class DiscordApi {
     return this.request('PUT', `/guilds/${guildId}/members/${userId}/roles/${roleId}`, undefined, { reason });
   }
 
+  removeRole(guildId, userId, roleId, reason) {
+    return this.request('DELETE', `/guilds/${guildId}/members/${userId}/roles/${roleId}`, undefined, { reason });
+  }
+
+  /** A role that only changes how someone looks: it carries no permissions and can't be pinged. */
+  createRole(guildId, { name, color, hoist }, reason) {
+    return this.request('POST', `/guilds/${guildId}/roles`, { name, color, hoist, mentionable: false, permissions: '0' }, { reason });
+  }
+
+  setRolePositions(guildId, positions) {
+    return this.request('PATCH', `/guilds/${guildId}/roles`, positions);
+  }
+
   listRoles(guildId) {
     return this.request('GET', `/guilds/${guildId}/roles`);
   }
@@ -85,11 +98,17 @@ export class DiscordApi {
     );
   }
 
-  sendMessage(channelId, content, allowedUserIds = []) {
+  sendMessage(channelId, content, allowedUserIds = [], components = undefined) {
     return this.request('POST', `/channels/${channelId}/messages`, {
       content,
       allowed_mentions: { parse: [], users: allowedUserIds },
+      components,
     });
+  }
+
+  async sendDirectMessage(userId, content) {
+    const channel = await this.request('POST', '/users/@me/channels', { recipient_id: userId });
+    return this.sendMessage(channel.id, content);
   }
 
   registerGuildCommands(applicationId, guildId, commands) {

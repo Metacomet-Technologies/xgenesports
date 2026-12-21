@@ -41,7 +41,8 @@ export const member = (id, extra = {}) => ({
 });
 
 export function fakeDiscord() {
-  const state = { members: [], invites: [], sent: [], commandPuts: 0, roles: [], messages: [], appFlags: 1 << 19, replies: [], rolePuts: [] };
+  const state = { members: [], invites: [], sent: [], commandPuts: 0, roles: [], messages: [], appFlags: 1 << 19, replies: [], rolePuts: [], dms: [], failRoleCreate: false };
+  let nextRole = 9000;
   globalThis.fetch = async (url, opts = {}) => {
     const u = new URL(url);
     const ok = (data) => new Response(JSON.stringify(data), { status: 200 });
@@ -54,15 +55,41 @@ export function fakeDiscord() {
       state.commandPuts++;
       return ok(JSON.parse(opts.body));
     }
+    if (u.pathname.endsWith('/channels/dm/messages') && opts.method === 'POST') {
+      state.dms.push(JSON.parse(opts.body).content);
+      return ok({ id: '1' });
+    }
+    if (u.pathname.endsWith('/users/@me/channels')) return ok({ id: 'dm' });
+    if (/\/webhooks\/[^/]+\/[^/]+$/.test(u.pathname)) {
+      state.replies.push(JSON.parse(opts.body).content);
+      return ok({});
+    }
     if (u.pathname.endsWith('/messages') && opts.method === 'POST') {
       state.sent.push(JSON.parse(opts.body));
       return ok({ id: '1' });
     }
     const put = u.pathname.match(/\/members\/(\d+)\/roles\/(\d+)$/);
     if (put && opts.method === 'PUT') {
-      state.rolePuts.push(put[1]);
+      state.rolePuts.push({ user: put[1], role: put[2] });
       state.members.find((m) => m.user.id === put[1]).roles.push(put[2]);
       return new Response(null, { status: 204 });
+    }
+    if (put && opts.method === 'DELETE') {
+      const m = state.members.find((x) => x.user.id === put[1]);
+      m.roles = m.roles.filter((r) => r !== put[2]);
+      return new Response(null, { status: 204 });
+    }
+    if (u.pathname.endsWith('/roles') && opts.method === 'POST') {
+      if (state.failRoleCreate) return new Response('nope', { status: 500 });
+      // Like Discord: a new role starts at the bottom.
+      for (const r of state.roles) if (r.position > 0) r.position++;
+      const role = { ...JSON.parse(opts.body), id: String(++nextRole), position: 1 };
+      state.roles.push(role);
+      return ok(role);
+    }
+    if (u.pathname.endsWith('/roles') && opts.method === 'PATCH') {
+      for (const p of JSON.parse(opts.body)) state.roles.find((r) => r.id === p.id).position = p.position;
+      return ok(state.roles);
     }
     if (u.pathname.endsWith('/roles')) return ok(state.roles);
     if (u.pathname.endsWith('/applications/@me')) return ok({ flags: state.appFlags });

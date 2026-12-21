@@ -239,6 +239,7 @@ test('Founding Member needs 5 counted invites and being here before 2027', async
   const DB = fakeD1();
   const env = { ...makeEnv(DB), FOUNDING_ROLE_ID: '777' };
   const cfg = readConfig(env);
+  const founders = () => discord.rolePuts.filter((p) => p.role === '777').map((p) => p.user);
   discord.members = [member(A)];
   await sync(env, at('2026-12-21T15:00:00Z'));
   discord.members.push(member(B));
@@ -253,12 +254,12 @@ test('Founding Member needs 5 counted invites and being here before 2027', async
   invite(A, 5, 'voided');
   invite(C, 5);
   await sync(env, at('2027-06-01T12:00:00Z'));
-  assert.deepEqual(discord.rolePuts, [], 'four counted invites is not enough, and C joined too late');
+  assert.deepEqual(founders(), [], 'four counted invites is not enough, and C joined too late');
 
   invite(B, 5);
   await sync(env, at('2027-06-01T12:01:00Z'));
   await sync(env, at('2027-06-01T12:02:00Z'));
-  assert.deepEqual(discord.rolePuts, [B], 'given once');
+  assert.deepEqual(founders(), [B], 'given once');
 
   const ask = (user) =>
     handlePointCommand(env, cfg, { id: '1', guild_id: GUILD, member: { user: { id: user } }, data: { name: 'points' } });
@@ -271,5 +272,5 @@ test('Founding Member needs 5 counted invites and being here before 2027', async
   await sync(env, at('2027-06-01T12:03:00Z'));
   discord.members.push(member(B));
   await sync(env, at('2027-06-01T12:04:00Z'));
-  assert.deepEqual(discord.rolePuts, [B, B]);
+  assert.deepEqual(founders(), [B, B]);
 });
