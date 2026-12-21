@@ -27,6 +27,8 @@ INVITE_CHANNEL_ID = "946423423230418994"
 ANNOUNCE_CHANNEL_ID = "1582249041105002569"
 # Server points: posting a clip here earns points. See docs/POINTS.md.
 CLIPS_CHANNEL_ID = "946360555797626893"
+# The Founding Member role, given automatically. See docs/POINTS.md.
+FOUNDING_ROLE_ID = "1584699237428629555"
 VERIFIED_ROLE_ID = ""
 # The website's public Join button link shouldn't earn anyone a prize.
 EXCLUDED_INVITE_CODES = "rK3yhUPV92"

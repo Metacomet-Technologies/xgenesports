@@ -2,12 +2,14 @@
 // Points are for taking part. They are separate from NeatQueue's skill rating.
 
 import { localDateId } from './challenge.js';
+import { grantFoundingRole } from './founders.js';
 import { getMeta, setMeta } from './meta.js';
 
 export const POINTS = {
   join: 100,
   rules: 50,
   rank: 50,
+  early: 500,
   clip: 25,
   match: 50,
   win: 25,
@@ -17,6 +19,9 @@ export const POINTS = {
   place2: 600,
   place3: 300,
 };
+
+// Everyone who was here when points launched (through Dec 21, 2026 Eastern) gets the early member bonus.
+export const EARLY_CUTOFF = '2026-12-22T05:00:00.000Z';
 
 const RANK_ROLES = new Set([
   'bronze',
@@ -126,6 +131,18 @@ async function syncInvitePoints(db, nowIso) {
   ]);
 }
 
+/** One-time bonus for everyone who was already here when points launched. */
+async function awardEarlyMembers(db, nowIso) {
+  const res = await db
+    .prepare(
+      `INSERT OR IGNORE INTO point_events (user_id, event_key, kind, points, created_at)
+       SELECT user_id, 'early', 'early', ?, ? FROM members_seen WHERE first_seen_at < ?`
+    )
+    .bind(POINTS.early, nowIso, EARLY_CUTOFF)
+    .run();
+  return res.meta?.changes || 0;
+}
+
 /** Runs every minute after the invite sync. One part failing doesn't stop the others. */
 export async function syncPoints(db, api, cfg, members, now) {
   const nowIso = now.toISOString();
@@ -145,6 +162,8 @@ export async function syncPoints(db, api, cfg, members, now) {
       .results;
     return award(db, memberEvents(members, rankIds, new Set(rows.map((r) => `${r.user_id}:${r.kind}`))), nowIso);
   });
+  await part('early', () => awardEarlyMembers(db, nowIso));
+  await part('founders', () => grantFoundingRole(db, api, cfg, members));
   await part('invites', () => syncInvitePoints(db, nowIso));
   await part('clips', () => awardClips(db, api, cfg, nowIso));
   return result;

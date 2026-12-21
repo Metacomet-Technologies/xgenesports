@@ -41,7 +41,7 @@ export const member = (id, extra = {}) => ({
 });
 
 export function fakeDiscord() {
-  const state = { members: [], invites: [], sent: [], commandPuts: 0, roles: [], messages: [], appFlags: 1 << 19, replies: [] };
+  const state = { members: [], invites: [], sent: [], commandPuts: 0, roles: [], messages: [], appFlags: 1 << 19, replies: [], rolePuts: [] };
   globalThis.fetch = async (url, opts = {}) => {
     const u = new URL(url);
     const ok = (data) => new Response(JSON.stringify(data), { status: 200 });
@@ -57,6 +57,12 @@ export function fakeDiscord() {
     if (u.pathname.endsWith('/messages') && opts.method === 'POST') {
       state.sent.push(JSON.parse(opts.body));
       return ok({ id: '1' });
+    }
+    const put = u.pathname.match(/\/members\/(\d+)\/roles\/(\d+)$/);
+    if (put && opts.method === 'PUT') {
+      state.rolePuts.push(put[1]);
+      state.members.find((m) => m.user.id === put[1]).roles.push(put[2]);
+      return new Response(null, { status: 204 });
     }
     if (u.pathname.endsWith('/roles')) return ok(state.roles);
     if (u.pathname.endsWith('/applications/@me')) return ok({ flags: state.appFlags });
