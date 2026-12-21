@@ -3,6 +3,8 @@
 
 import { DiscordApi } from './discord.js';
 import { COMMANDS } from './interactions.js';
+import { getMeta, setMeta } from './meta.js';
+import { syncPoints } from './points.js';
 import {
   readConfig,
   isConfigured,
@@ -21,17 +23,6 @@ import {
 } from './challenge.js';
 
 const USER_REFRESH_MS = 6 * 60 * 60 * 1000;
-
-export async function getMeta(db, key) {
-  const row = await db.prepare('SELECT value FROM meta WHERE key = ?').bind(key).first();
-  return row ? row.value : null;
-}
-
-function setMeta(db, key, value) {
-  return db
-    .prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
-    .bind(key, value);
-}
 
 const chunk = (arr, n) => {
   const out = [];
@@ -66,7 +57,7 @@ export async function sync(env, now = new Date()) {
   const api = new DiscordApi(cfg.botToken);
   const nowIso = now.toISOString();
 
-  // Register (or update) the /challenge command on its own, so nobody has to.
+  // Register (or update) the slash commands on their own, so nobody has to.
   if (cfg.applicationId) {
     const key = JSON.stringify([cfg.applicationId, cfg.guildId, COMMANDS]);
     if ((await getMeta(db, 'commands_key')) !== key) {
@@ -75,7 +66,7 @@ export async function sync(env, now = new Date()) {
           await setMeta(db, 'commands_key', key).run();
         }
       } catch (err) {
-        console.error('Could not register the /challenge command', err);
+        console.error('Could not register the slash commands', err);
       }
     }
   }
@@ -169,8 +160,9 @@ export async function sync(env, now = new Date()) {
 
   if (stmts.length) await db.batch(stmts);
 
+  const points = await syncPoints(db, api, cfg, members, now);
   const week = await closeOutWeek(db, api, cfg, now, startedAt);
-  return { arrivals: arrivals.length, recorded, qualified, ...week };
+  return { arrivals: arrivals.length, recorded, qualified, points, ...week };
 }
 
 /** Keep names and avatars fresh for everyone who can appear on the leaderboard. */

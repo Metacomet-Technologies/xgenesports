@@ -1,10 +1,11 @@
 // XGeN website Worker. Static pages are served straight from the assets;
-// this script only handles the invite challenge API and the every-minute sync.
+// this script handles the invite challenge, server points and the every-minute sync.
 
 import { sync } from './sync.js';
 import { leaderboard } from './leaderboard.js';
 import { handleInteraction } from './interactions.js';
 import { handleAdmin } from './admin.js';
+import { handleNeatQueue } from './neatqueue.js';
 
 export default {
   async fetch(request, env, ctx) {
@@ -27,6 +28,8 @@ export default {
     if (url.pathname === '/api/discord/interactions' && request.method === 'POST') {
       return handleInteraction(request, env, ctx);
     }
+
+    if (url.pathname === '/api/neatqueue' && request.method === 'POST') return handleNeatQueue(request, env);
 
     if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url);
 

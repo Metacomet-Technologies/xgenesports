@@ -2,71 +2,10 @@
 // and an in-memory SQLite database standing in for Cloudflare D1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
+import { fakeD1, fakeDiscord, member, oldId } from './helpers/fakes.mjs';
 import { sync } from '../worker/sync.js';
 import { leaderboard } from '../worker/leaderboard.js';
 import { verifyDiscordRequest } from '../worker/interactions.js';
-
-function fakeD1() {
-  const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync(new URL('../migrations/0001_invite_challenge.sql', import.meta.url), 'utf8'));
-  const stmt = (sql, args = []) => ({
-    bind: (...a) => stmt(sql, a),
-    first: async () => db.prepare(sql).get(...args) ?? null,
-    all: async () => ({ results: db.prepare(sql).all(...args) }),
-    run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }),
-  });
-  return {
-    raw: db,
-    prepare: (sql) => stmt(sql),
-    batch: async (stmts) => {
-      db.exec('BEGIN');
-      try {
-        const out = [];
-        for (const s of stmts) out.push(await s.run());
-        db.exec('COMMIT');
-        return out;
-      } catch (e) {
-        db.exec('ROLLBACK');
-        throw e;
-      }
-    },
-  };
-}
-
-const OLD = '175928847299117063'; // an account from 2016
-const oldId = (n) => String(BigInt(OLD) + BigInt(n));
-const member = (id, extra = {}) => ({
-  user: { id, username: `user${id.slice(-3)}`, global_name: `Player ${id.slice(-3)}`, avatar: null },
-  joined_at: new Date().toISOString(),
-  roles: [],
-  pending: false,
-  ...extra,
-});
-
-function fakeDiscord() {
-  const state = { members: [], invites: [], sent: [], commandPuts: 0 };
-  globalThis.fetch = async (url, opts = {}) => {
-    const u = new URL(url);
-    const ok = (data) => new Response(JSON.stringify(data), { status: 200 });
-    if (u.pathname.endsWith('/members')) {
-      const after = u.searchParams.get('after') || '0';
-      return ok(state.members.filter((m) => BigInt(m.user.id) > BigInt(after)));
-    }
-    if (u.pathname.endsWith('/invites') && (opts.method || 'GET') === 'GET') return ok(state.invites);
-    if (u.pathname.endsWith('/commands') && opts.method === 'PUT') {
-      state.commandPuts++;
-      return ok(JSON.parse(opts.body));
-    }
-    if (u.pathname.endsWith('/messages') && opts.method === 'POST') {
-      state.sent.push(JSON.parse(opts.body));
-      return ok({ id: '1' });
-    }
-    return new Response('not found', { status: 404 });
-  };
-  return state;
-}
 
 const DAY = 86400000;
 
@@ -104,7 +43,7 @@ test('tracks a join through the hold, ranks it, and posts the weekly result once
   assert.equal(r.recorded, 0);
 
   // A brand-new member joins with the inviter's link.
-  discord.members.push(member(newbie, { pending: true }));
+  discord.members.push(member(newbie, { pending: true, joined_at: new Date(t0.getTime() + 180000).toISOString() }));
   discord.invites[0].uses = 2;
   r = await sync(env, new Date(t0.getTime() + 180000));
   assert.equal(r.recorded, 1);

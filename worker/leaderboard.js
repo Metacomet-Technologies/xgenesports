@@ -1,7 +1,7 @@
 // Public leaderboard data for the website.
 
 import { readConfig, rankWeek, weekId, previousWeekId, weekLabel } from './challenge.js';
-import { getMeta } from './sync.js';
+import { getMeta } from './meta.js';
 
 async function usersById(db, ids) {
   if (!ids.length) return new Map();
