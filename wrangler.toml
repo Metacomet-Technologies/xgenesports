@@ -35,6 +35,8 @@ ROLE_REQUESTS_CHANNEL_ID = "1584706820792914014"
 # (#general). Keep the days and hour the same as NeatQueue's schedule. See docs/TOURNAMENTS.md.
 TOURNAMENTS_CHANNEL_ID = "1584703464779550901"
 TOURNAMENT_REMINDER_CHANNEL_ID = "951898782239428688"
+# The tournament's exact name in NeatQueue, used to find its results.
+TOURNAMENT_NAME = "XGeN 2v2"
 TOURNAMENT_DAYS = "Fri,Sat"
 TOURNAMENT_HOUR = "19"
 VERIFIED_ROLE_ID = ""

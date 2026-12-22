@@ -30,7 +30,7 @@ export function reminderText({ startsAt }, cfg) {
     '1. Type **/party create**, then **/party invite** to add your teammate',
     `2. Press **Join Tournament** in <#${cfg.tournamentsChannelId}> before it starts`,
     '',
-    `🎁 Everyone who plays gets ${n(POINTS.tournament)} points. The top 3 teams get ${n(POINTS.place1)} / ${n(POINTS.place2)} / ${n(POINTS.place3)} more per player.`,
+    `🎁 Everyone who plays gets ${n(POINTS.tournament)} points. The top 3 teams get ${n(POINTS.place1)} / ${n(POINTS.place2)} / ${n(POINTS.place3)} more per player. The bot adds them the next day.`,
   ].join('\n');
 }
 

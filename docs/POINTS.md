@@ -13,8 +13,8 @@ NeatQueue also keeps its own points; those are not used here.
 | Post a clip | 25 | One a day (Eastern) | Video upload or clip link in `CLIPS_CHANNEL_ID` |
 | Play a queue match | 50, +25 for a win | None | NeatQueue webhook |
 | Invite someone who stays | 200 | None | The invite challenge; removed if staff void the invite |
-| Play in a tournament | 250 | Per event | Staff, `/tournament-points` |
-| 1st / 2nd / 3rd | 1,000 / 600 / 300 | Per event | Staff, `/tournament-points` |
+| Play in a tournament | 250 | Per event | NeatQueue's results, the next day. See `TOURNAMENTS.md` |
+| 1st / 2nd / 3rd | 1,000 / 600 / 300 | Per event | Same |
 
 Members already in the server get the join, rules and rank points on the first run.
 Clips count from the first run on. The values are in `worker/points.js`.
