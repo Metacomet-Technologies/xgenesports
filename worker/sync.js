@@ -5,6 +5,7 @@ import { DiscordApi } from './discord.js';
 import { COMMANDS } from './interactions.js';
 import { getMeta, setMeta } from './meta.js';
 import { syncPoints } from './points.js';
+import { remindTournament } from './tournaments.js';
 import {
   readConfig,
   isConfigured,
@@ -69,6 +70,13 @@ export async function sync(env, now = new Date()) {
         console.error('Could not register the slash commands', err);
       }
     }
+  }
+
+  // On its own, so a problem here can't stop invites and points, or the other way around.
+  try {
+    await remindTournament(db, api, cfg, now);
+  } catch (err) {
+    console.error('Could not post the tournament reminder', err);
   }
 
   const [members, invites] = await Promise.all([api.listMembers(cfg.guildId), api.listInvites(cfg.guildId)]);

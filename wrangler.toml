@@ -31,6 +31,12 @@ CLIPS_CHANNEL_ID = "946360555797626893"
 FOUNDING_ROLE_ID = "1584699237428629555"
 # Private staff channel where custom role requests are approved. See docs/POINTS.md.
 ROLE_REQUESTS_CHANNEL_ID = "1584706820792914014"
+# Weekly tournaments. An hour before each one, the bot posts a reminder in TOURNAMENT_REMINDER_CHANNEL_ID
+# (#general). Keep the days and hour the same as NeatQueue's schedule. See docs/TOURNAMENTS.md.
+TOURNAMENTS_CHANNEL_ID = "1584703464779550901"
+TOURNAMENT_REMINDER_CHANNEL_ID = "951898782239428688"
+TOURNAMENT_DAYS = "Fri,Sat"
+TOURNAMENT_HOUR = "19"
 VERIFIED_ROLE_ID = ""
 # The website's public Join button link shouldn't earn anyone a prize.
 EXCLUDED_INVITE_CODES = "rK3yhUPV92"
