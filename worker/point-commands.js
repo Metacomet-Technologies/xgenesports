@@ -40,7 +40,7 @@ export const POINT_COMMANDS = [
   },
   {
     name: 'tournament-points',
-    description: 'Staff: give points for playing or placing in a tournament',
+    description: 'Staff: points for a special event. Weekly 2v2 points are automatic',
     type: 1,
     default_member_permissions: STAFF_ONLY,
     options: [

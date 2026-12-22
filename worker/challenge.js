@@ -34,6 +34,7 @@ export function readConfig(env = {}) {
     requestsChannelId: env.ROLE_REQUESTS_CHANNEL_ID || '',
     tournamentsChannelId: env.TOURNAMENTS_CHANNEL_ID || '',
     tournamentReminderChannelId: env.TOURNAMENT_REMINDER_CHANNEL_ID || '',
+    tournamentName: env.TOURNAMENT_NAME || '',
     tournamentDays: list(env.TOURNAMENT_DAYS),
     tournamentHour: int(env.TOURNAMENT_HOUR, 19),
     neatQueueSecret: env.NEATQUEUE_SECRET || '',
@@ -53,7 +54,7 @@ export function snowflakeTime(id) {
   return new Date(Number((BigInt(id) >> 22n) + DISCORD_EPOCH));
 }
 
-function zonedParts(date, timeZone) {
+export function zonedParts(date, timeZone) {
   const fmt = new Intl.DateTimeFormat('en-US', {
     timeZone,
     year: 'numeric',
